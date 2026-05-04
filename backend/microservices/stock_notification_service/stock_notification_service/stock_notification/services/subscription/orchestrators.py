@@ -139,7 +139,7 @@ async def reactivate_all_one_time_subscriptions_for_user_orchestrator(
         session: AsyncSession,
         user_id: int,
         subscription_id: int,
-) -> str:   
+) -> UserSneakerOneTimeSubscription:
     async with session.begin():
         subscription = (
             await get_one_time_subscription_for_user_service(

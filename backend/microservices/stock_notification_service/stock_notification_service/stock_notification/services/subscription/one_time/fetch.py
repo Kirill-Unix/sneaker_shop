@@ -30,7 +30,7 @@ async def get_one_time_subscription_for_user_service(
         session: AsyncSession,
         user_id: int,
         subscription_id: int,
-) -> None:
+) -> UserSneakerOneTimeSubscription:
     subscription = await session.scalar(
         select(UserSneakerOneTimeSubscription).where(
             UserSneakerOneTimeSubscription.user_id == user_id,
@@ -40,6 +40,8 @@ async def get_one_time_subscription_for_user_service(
 
     if not subscription:
         raise OneTimeSubscriptionNotFound()
+
+    return subscription
 
 
 async def get_active_one_time_subscriptions_for_sneaker_service(
