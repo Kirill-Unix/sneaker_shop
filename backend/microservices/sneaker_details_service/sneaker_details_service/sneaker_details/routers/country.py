@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from microservices.sneaker_details_service.sneaker_details_service.sneaker_details.config import settings
@@ -28,6 +28,25 @@ router = APIRouter(
     "/",
     response_model=CountryResponse,
     status_code=status.HTTP_201_CREATED,
+    summary="Создать страну",
+    description=(
+        "Создаёт новую запись страны. Возвращает созданный объект. "
+        "При нарушении уникальности (например, совпадение имени) запрос не выполняется."
+    ),
+    responses={
+        status.HTTP_201_CREATED: {
+            "description": "Страна успешно создана.",
+        },
+        status.HTTP_409_CONFLICT: {
+            "description": (
+                "Запись с такими данными уже существует "
+                "(нарушено ограничение уникальности)."
+            ),
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Некорректное тело запроса.",
+        },
+    },
 )
 async def create_country(
         country_create: CountryCreate,
@@ -43,8 +62,23 @@ async def create_country(
 
 
 @router.delete(
-    "/{country_id}", 
+    "/{country_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    response_model=None,
+    summary="Удалить страну",
+    description=(
+        "Удаляет страну по id. Ответ без тела. "
+        "Если записи не было, ответ остаётся успешным."
+    ),
+    responses={
+        status.HTTP_204_NO_CONTENT: {
+            "description": "Операция выполнена.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Некорректный формат country_id.",
+        },
+    },
 )
 async def delete_country(
         country_id: int,
