@@ -30,6 +30,21 @@ router = APIRouter(
     "/",
     response_model=CartSneakerResponse,
     status_code=status.HTTP_201_CREATED,
+    summary="Добавить позицию в корзину",
+    description=(
+        "Создаёт связь кроссовок и размера в корзине пользователя при отсутствии такой позиции."
+    ),
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "description": "Нет корзины пользователя или кроссовок с указанным идентификатором.",
+        },
+        status.HTTP_409_CONFLICT: {
+            "description": "Такая позиция уже есть в корзине или размер недоступен для данной модели.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
 )
 async def add_sneaker_to_cart(
         item_create: CartSneakerCreate,
@@ -50,6 +65,20 @@ async def add_sneaker_to_cart(
 @router.put(
     "/{cart_sneaker_id}",
     response_model=CartSneakerResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Сменить размер позиции в корзине",
+    description="Обновляет размер у существующей позиции корзины пользователя.",
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "description": "Позиция не найдена в корзине пользователя.",
+        },
+        status.HTTP_409_CONFLICT: {
+            "description": "Указанный размер не привязан к модели в этой позиции.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
 )
 async def update_sneaker_in_cart(
         cart_sneaker_id: int,
@@ -69,6 +98,16 @@ async def update_sneaker_in_cart(
     "/{cart_sneaker_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_class=Response,
+    summary="Удалить позицию из корзины",
+    description="Удаляет позицию, если она принадлежит корзине текущего пользователя.",
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "description": "Позиция отсутствует или не относится к корзине пользователя.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
 )
 async def delete_sneaker_from_cart(
         cart_sneaker_id: int,
@@ -85,6 +124,21 @@ async def delete_sneaker_from_cart(
 @router.patch(
     "/{cart_sneaker_id}",
     response_model=CartSneakerResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Изменить количество по позиции",
+    description=(
+        "Увеличивает или уменьшает количество на единицу в рамках корзины пользователя; "
+        "query `action`: 1 — увеличение, 0 — уменьшение. "
+        "Уменьшение при количестве 1 недоступно."
+    ),
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "description": "Нет корзины пользователя, позиция не в его корзине или количество уже минимально.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
 )
 async def update_sneaker_quantity_in_cart(
         cart_sneaker_id: int,

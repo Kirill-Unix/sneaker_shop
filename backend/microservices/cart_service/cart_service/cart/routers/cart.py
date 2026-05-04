@@ -16,7 +16,21 @@ router = APIRouter(
 )
 
 
-@router.get("/", response_model=CartResponse)
+@router.get(
+    "/",
+    response_model=CartResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Получить корзину пользователя",
+    description="Возвращает корзину с позициями и рассчитанной суммой заказа.",
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "description": "Корзина для данного пользователя не найдена.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
+)
 async def get_cart(
         user_id: int = Depends(get_current_user_id),
         session: AsyncSession = Depends(db_helper.session_getter),
@@ -31,6 +45,13 @@ async def get_cart(
     "/",
     status_code=status.HTTP_204_NO_CONTENT,
     response_class=Response,
+    summary="Удалить корзину пользователя",
+    description="Удаляет корзину пользователя из БД; при отсутствии корзины операция не меняет успешный результат.",
+    responses={
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
 )
 async def delete_cart(
         user_id: int = Depends(get_current_user_id),
