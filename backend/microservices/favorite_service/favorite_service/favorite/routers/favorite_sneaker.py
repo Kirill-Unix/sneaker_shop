@@ -34,6 +34,37 @@ router = APIRouter(
     "/",
     response_model=FavoriteSneakerResponse,
     status_code=status.HTTP_201_CREATED,
+    summary="Добавить кроссовки в избранное",
+    description=(
+        "Добавляет в избранное пару «модель кроссовок + размер» для пользователя "
+        "из заголовка X-User-Id. "
+        "Размер должен быть допустимым для выбранной модели в данных этого сервиса. "
+        "Ту же модель нельзя добавить повторно: при уже существующей позиции "
+        "вернётся конфликт. "
+        "Пользователь может изменять только своё избранное."
+    ),
+    responses={
+        status.HTTP_201_CREATED: {
+            "description": "Позиция создана и возвращена в ответе.",
+        },
+        status.HTTP_404_NOT_FOUND: {
+            "description": (
+                "Коллекция избранного для пользователя не найдена.\n"
+                "Кроссовки с указанным идентификатором не найдены."
+            ),
+        },
+        status.HTTP_409_CONFLICT: {
+            "description": (
+                "Для этой модели выбран недопустимый размер.\n"
+                "Эта модель уже есть в избранном."
+            ),
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": (
+                "Некорректное тело запроса (поля sneaker_id и size_id)."
+            ),
+        },
+    },
 )
 async def create_sneaker_to_favorite(
         item_create: FavoriteSneakerCreate,
@@ -54,6 +85,33 @@ async def create_sneaker_to_favorite(
 @router.put(
     "/{favorite_sneaker_id}",
     response_model=FavoriteSneakerResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Изменить размер позиции в избранном",
+    description=(
+        "Обновляет размер для позиции в избранном по её id. "
+        "Параметр size_id передаётся в query. "
+        "Изменить можно только позицию из коллекции пользователя из заголовка X-User-Id; "
+        "новый размер должен быть допустим для модели этой позиции. "
+        "Возвращает обновлённую позицию."
+    ),
+    responses={
+        status.HTTP_200_OK: {
+            "description": "Размер изменён, возвращена обновлённая позиция.",
+        },
+        status.HTTP_404_NOT_FOUND: {
+            "description": (
+                "Позиция не найдена или не относится к избранному этого пользователя."
+            ),
+        },
+        status.HTTP_409_CONFLICT: {
+            "description": "Указанный размер недоступен для модели этой позиции.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": (
+                "Некорректный формат favorite_sneaker_id или query-параметра size_id."
+            ),
+        },
+    },
 )
 async def update_sneaker_in_favorite(
         favorite_sneaker_id: int,
@@ -73,6 +131,25 @@ async def update_sneaker_in_favorite(
     "/{favorite_sneaker_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_class=Response,
+    response_model=None,
+    summary="Удалить позицию из избранного",
+    description=(
+        "Удаляет позицию в избранном по её id для пользователя из заголовка X-User-Id. "
+        "Удалить можно только свою позицию."
+    ),
+    responses={
+        status.HTTP_204_NO_CONTENT: {
+            "description": "Позиция удалена из избранного.",
+        },
+        status.HTTP_404_NOT_FOUND: {
+            "description": (
+                "Позиция не найдена или не относится к избранному этого пользователя."
+            ),
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Некорректный формат path-параметра favorite_sneaker_id.",
+        },
+    },
 )
 async def delete_sneaker_from_favorite(
         favorite_sneaker_id: int,
