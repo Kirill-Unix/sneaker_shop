@@ -1,5 +1,4 @@
-from fastapi import APIRouter
-from fastapi.params import Depends
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
@@ -27,6 +26,19 @@ router = APIRouter(
 @router.put(
     "/",
     response_model=RolePermissionsResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Обновить набор прав роли",
+    description=(
+        "Полный пересмотр набора прав для роли: связи в БД и кеш в Redis. "
+    ),
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "description": "Роль не найдена в БД.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
     dependencies=(Depends(check_role_permissions("favorite.view")),),
 )
 async def update_role_permissions(
