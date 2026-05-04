@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from microservices.sneaker_details_service.sneaker_details_service.sneaker_details.config import settings
@@ -28,6 +28,25 @@ router = APIRouter(
     "/",
     response_model=ColorResponse,
     status_code=status.HTTP_201_CREATED,
+    summary="Создать цвет",
+    description=(
+        "Создаёт новую запись цвета. Возвращает созданный объект. "
+        "При нарушении уникальности (например, совпадение имени) запрос не выполняется."
+    ),
+    responses={
+        status.HTTP_201_CREATED: {
+            "description": "Цвет успешно создан.",
+        },
+        status.HTTP_409_CONFLICT: {
+            "description": (
+                "Запись с такими данными уже существует "
+                "(нарушено ограничение уникальности)."
+            ),
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Некорректное тело запроса.",
+        },
+    },
 )
 async def create_color(
         color_create: ColorCreate,
@@ -43,8 +62,23 @@ async def create_color(
 
 
 @router.delete(
-    "/{color_id}", 
+    "/{color_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    response_model=None,
+    summary="Удалить цвет",
+    description=(
+        "Удаляет цвет по id. Ответ без тела. "
+        "Если записи не было, ответ остаётся успешным."
+    ),
+    responses={
+        status.HTTP_204_NO_CONTENT: {
+            "description": "Операция выполнена.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Некорректный формат color_id.",
+        },
+    },
 )
 async def delete_color(
         color_id: int,

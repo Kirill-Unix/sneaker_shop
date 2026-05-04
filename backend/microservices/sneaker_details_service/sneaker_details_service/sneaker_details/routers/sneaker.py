@@ -1,5 +1,5 @@
 from aiokafka import AIOKafkaProducer
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from microservices.sneaker_details_service.sneaker_details_service.sneaker_details.dependencies.user_id import (
@@ -55,6 +55,28 @@ router = APIRouter(
     response_model=SneakerResponse,
     status_code=status.HTTP_201_CREATED,
     dependencies=(Depends(check_role_permissions("details.sneaker.create")),),
+    summary="Создать кроссовок",
+    description=(
+        "Создаёт карточку кроссовка и связи с размерами (с количеством на складе), "
+        "цветами и материалами. Возвращает созданную запись. "
+        "Требуется заголовок X-User-Role; доступ есть только у ролей с соответствующим разрешением."
+    ),
+    responses={
+        status.HTTP_201_CREATED: {
+            "description": "Кроссовок успешно создан.",
+        },
+        status.HTTP_401_UNAUTHORIZED: {
+            "description": "Не указана роль в заголовке X-User-Role (пустое значение).",
+        },
+        status.HTTP_403_FORBIDDEN: {
+            "description": "У текущей роли нет права на создание кроссовка.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": (
+                "Некорректное тело запроса или обязательный заголовок X-User-Role отсутствует или указан неверно."
+            ),
+        },
+    },
 )
 async def create_sneaker(
         sneaker_create: SneakerCreate,
@@ -90,7 +112,31 @@ async def create_sneaker(
 @router.delete(
     "/{sneaker_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    response_model=None,
     dependencies=(Depends(check_role_permissions("details.sneaker.delete")),),
+    summary="Удалить кроссовок",
+    description=(
+        "Удаляет кроссовок по id вместе со связями размеров, цветов и материалов. "
+        "Ответ без тела. Требуется заголовок X-User-Role и право на удаление. "
+        "Если записи с таким id не было, ответ остаётся успешным."
+    ),
+    responses={
+        status.HTTP_204_NO_CONTENT: {
+            "description": "Операция выполнена.",
+        },
+        status.HTTP_401_UNAUTHORIZED: {
+            "description": "Не указана роль в заголовке X-User-Role (пустое значение).",
+        },
+        status.HTTP_403_FORBIDDEN: {
+            "description": "У текущей роли нет права на удаление кроссовка.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": (
+                "Некорректный формат sneaker_id или ошибка заголовка X-User-Role."
+            ),
+        },
+    },
 )
 async def delete_sneaker(
         sneaker_id: int,
@@ -108,7 +154,39 @@ async def delete_sneaker(
 @router.patch(
     "/{sneaker_id}",
     response_model=SneakerResponse,
+    status_code=status.HTTP_200_OK,
     dependencies=(Depends(check_role_permissions("details.sneaker.update")),),
+    summary="Обновить кроссовок",
+    description=(
+        "Частично обновляет поля кроссовка по id: в теле передаются только изменяемые значения. "
+        "Возвращает актуальную запись. Нужны заголовок X-User-Role и право на изменение. "
+        "Если кроссовок отсутствует, запрос отклоняется. "
+        "При конфликте уникальности данных сохранение невозможно."
+    ),
+    responses={
+        status.HTTP_200_OK: {
+            "description": "Данные кроссовка обновлены.",
+        },
+        status.HTTP_401_UNAUTHORIZED: {
+            "description": "Не указана роль в заголовке X-User-Role (пустое значение).",
+        },
+        status.HTTP_403_FORBIDDEN: {
+            "description": "У текущей роли нет права на изменение кроссовка.",
+        },
+        status.HTTP_404_NOT_FOUND: {
+            "description": "Кроссовок с указанным id не найден.",
+        },
+        status.HTTP_409_CONFLICT: {
+            "description": (
+                "Конфликт уникальности: такие значения полей уже заняты другой записью."
+            ),
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": (
+                "Некорректное тело запроса, sneaker_id или заголовок X-User-Role."
+            ),
+        },
+    },
 )
 async def update_sneaker(
         sneaker_id: int,
@@ -132,7 +210,31 @@ async def update_sneaker(
     return sneaker
 
 
-@router.get("/{sneaker_id}", response_model=SneakerResponse)
+@router.get(
+    "/{sneaker_id}",
+    response_model=SneakerResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Получить кроссовок по id",
+    description=(
+        "Возвращает карточку кроссовка с брендом, страной и связями размеров, цветов и материалов. "
+        "В выдачу попадают только активные позиции: при отсутствии записи или если карточка неактивна, "
+        "возвращается ошибка. Проверка роли не выполняется. "
+        "Необязательный заголовок X-User-Id используется, чтобы учитывать просмотр данной модели этим пользователем."
+    ),
+    responses={
+        status.HTTP_200_OK: {
+            "description": "Данные кроссовка получены.",
+        },
+        status.HTTP_404_NOT_FOUND: {
+            "description": (
+                "Кроссовок не найден: нет записи с таким id или карточка не попадает в выдачу (неактивна)."
+            ),
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Некорректный формат sneaker_id.",
+        },
+    },
+)
 async def get_sneaker(
         sneaker_id: int,
         session: AsyncSession = Depends(db_helper.session_getter),

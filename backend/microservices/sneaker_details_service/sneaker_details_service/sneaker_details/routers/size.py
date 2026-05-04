@@ -1,5 +1,5 @@
 from aiokafka import AIOKafkaProducer
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from microservices.sneaker_details_service.sneaker_details_service.sneaker_details.config import settings
@@ -40,6 +40,25 @@ router = APIRouter(
     "/",
     response_model=SizeResponse,
     status_code=status.HTTP_201_CREATED,
+    summary="Создать размер",
+    description=(
+        "Создаёт новую запись размера. Возвращает созданную запись. "
+        "При нарушении уникальности запрос не выполняется."
+    ),
+    responses={
+        status.HTTP_201_CREATED: {
+            "description": "Размер успешно создан.",
+        },
+        status.HTTP_409_CONFLICT: {
+            "description": (
+                "Запись с такими данными уже существует "
+                "(нарушено ограничение уникальности)."
+            ),
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Некорректное тело запроса.",
+        },
+    },
 )
 async def create_size(
         size_create: SizeCreate,
@@ -63,8 +82,23 @@ async def create_size(
 
 
 @router.delete(
-    "/{size_id}", 
+    "/{size_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    response_model=None,
+    summary="Удалить размер",
+    description=(
+        "Удаляет размер по id. Ответ без тела. "
+        "Если записи не было, ответ остаётся успешным."
+    ),
+    responses={
+        status.HTTP_204_NO_CONTENT: {
+            "description": "Операция выполнена.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Некорректный формат size_id.",
+        },
+    },
 )
 async def delete_size(
         size_id: int,
@@ -80,7 +114,26 @@ async def delete_size(
     await publish_size_deleted(producer=producer, size_id=size_id)
 
 
-@router.get("/{size_id}", response_model=SizeResponse)
+@router.get(
+    "/{size_id}",
+    response_model=SizeResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Получить размер по id",
+    description=(
+        "Возвращает данные размера по идентификатору. Доступно без авторизации."
+    ),
+    responses={
+        status.HTTP_200_OK: {
+            "description": "Размер найден.",
+        },
+        status.HTTP_404_NOT_FOUND: {
+            "description": "Размер с указанным id не найден.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Некорректный формат size_id.",
+        },
+    },
+)
 async def get_size(
         size_id: int,
         session: AsyncSession = Depends(db_helper.session_getter),
