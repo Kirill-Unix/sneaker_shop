@@ -12,11 +12,32 @@ from microservices.cart_service.cart_service.cart.services.cart.orchestrators im
 
 router = APIRouter(
     prefix=settings.api.build_path(settings.api.root, settings.api.v1.prefix),
-    tags=["Cart"],
+    tags=["Корзина"],
 )
 
 
-@router.get("/", response_model=CartResponse)
+@router.get(
+    "/",
+    response_model=CartResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Получить корзину пользователя",
+    description=(
+        "Возвращает корзину пользователя со списком позиций и итоговой суммой. "
+        "Пользователь задаётся заголовком X-User-Id; в ответе только его корзина. "
+        "Список позиций может быть пустым, если в корзину ещё ничего не добавляли."
+    ),
+    responses={
+        status.HTTP_200_OK: {
+            "description": "Корзина с позициями и итоговой суммой.",
+        },
+        status.HTTP_404_NOT_FOUND: {
+            "description": "У этого пользователя нет корзины.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Нет заголовка X-User-Id или некорректное значение.",
+        },
+    },
+)
 async def get_cart(
         user_id: int = Depends(get_current_user_id),
         session: AsyncSession = Depends(db_helper.session_getter),
@@ -31,6 +52,20 @@ async def get_cart(
     "/",
     status_code=status.HTTP_204_NO_CONTENT,
     response_class=Response,
+    summary="Очистить корзину пользователя",
+    description=(
+        "Удаляет корзину пользователя и все позиции в ней. "
+        "Пользователь задаётся заголовком X-User-Id. "
+        "Запрос завершается успешно и если у пользователя корзины не было."
+    ),
+    responses={
+        status.HTTP_204_NO_CONTENT: {
+            "description": "Корзина удалена или удалять было нечего.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Нет заголовка X-User-Id или некорректное значение.",
+        },
+    },
 )
 async def delete_cart(
         user_id: int = Depends(get_current_user_id),
