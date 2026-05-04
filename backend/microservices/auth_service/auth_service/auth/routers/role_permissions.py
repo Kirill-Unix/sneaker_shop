@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, status
 from fastapi.params import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
@@ -27,7 +27,34 @@ router = APIRouter(
 @router.put(
     "/",
     response_model=RolePermissionsResponse,
+    status_code=status.HTTP_200_OK,
     dependencies=(Depends(check_role_permissions("favorite.view")),),
+    summary="Заменить набор прав роли",
+    description=(
+        "Полностью заменяет привязку прав к роли, указанной в заголовке X-User-Role: "
+        "в теле передаётся список числовых идентификаторов прав, которые должны остаться у роли. "
+        "Требуется заголовок X-User-Role и право «favorite.view» для этой роли в кэше прав доступа. "
+        "В ответе — имя роли и список имён выданных прав после сохранения."
+    ),
+    responses={
+        status.HTTP_200_OK: {
+            "description": "Набор прав роли обновлён, в ответе роль и список имён прав.",
+        },
+        status.HTTP_401_UNAUTHORIZED: {
+            "description": "Заголовок X-User-Role передан пустым.",
+        },
+        status.HTTP_403_FORBIDDEN: {
+            "description": "У роли из X-User-Role нет необходимого права доступа.",
+        },
+        status.HTTP_404_NOT_FOUND: {
+            "description": "Роль с именем из X-User-Role не найдена в базе данных.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": (
+                "Нет обязательного заголовка X-User-Role или тело запроса не прошло валидацию."
+            ),
+        },
+    },
 )
 async def update_role_permissions(
         request: Request,

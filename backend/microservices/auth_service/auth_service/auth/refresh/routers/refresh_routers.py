@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, status
 from fastapi.params import Depends, Cookie
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
@@ -21,7 +21,44 @@ refresh_router = APIRouter(
 )
 
 
-@refresh_router.post("/", response_model=RefreshSessionResponse)
+@refresh_router.post(
+    "/",
+    response_model=RefreshSessionResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Обновить пару токенов по refresh",
+    description=(
+        "По действительному refresh-токену из cookie выпускает новый access-токен (cookie) "
+        "и новый refresh-токен: значение свежего refresh возвращается в теле ответа и "
+        "также записывается в cookie. "
+        "Параметр token_aud задаёт список audience для access-токена и должен соответствовать "
+        "правилам сервера (подмножество разрешённых значений). "
+        "Предыдущий refresh после успеха помечается использованным и больше не принимается."
+    ),
+    responses={
+        status.HTTP_200_OK: {
+            "description": (
+                "Выданы новые токены: в теле — строка refresh-токена, в Set-Cookie — access и refresh."
+            ),
+        },
+        status.HTTP_404_NOT_FOUND: {
+            "description": (
+                "Не удалось продолжить сессию: refresh-токен недействителен, просрочен, отозван "
+                "или для пользователя не найдена роль, необходимая для выпуска access-токена."
+            ),
+        },
+        status.HTTP_409_CONFLICT: {
+            "description": (
+                "Конфликт при фиксации отзыва refresh-токена (например, повторное использование "
+                "уже ротированного токена)."
+            ),
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": (
+                "Отсутствует cookie refresh_session_cookie или некорректны входные параметры."
+            ),
+        },
+    },
+)
 async def update_refresh_token(
         response: Response,
         token_aud: list[str],
