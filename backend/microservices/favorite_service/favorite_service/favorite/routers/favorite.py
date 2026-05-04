@@ -19,8 +19,26 @@ router = APIRouter(
 
 
 @router.get(
-    "/", 
-    response_model=FavoriteResponse
+    "/",
+    response_model=FavoriteResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Получить избранное пользователя",
+    description=(
+        "Возвращает коллекцию избранного пользователя из заголовка X-User-Id "
+        "вместе со списком позиций (кроссовки и выбранные размеры). "
+        "Список позиций может быть пустым. "
+        "Пользователь работает только со своей коллекцией."
+    ),
+    responses={
+        status.HTTP_200_OK: {
+            "description": "Данные избранного возвращены.",
+        },
+        status.HTTP_404_NOT_FOUND: {
+            "description": (
+                "Коллекция избранного для этого пользователя не найдена."
+            ),
+        },
+    },
 )
 async def get_favorite(
         user_id: int = Depends(get_current_user_id),
@@ -36,6 +54,18 @@ async def get_favorite(
     "/",
     status_code=status.HTTP_204_NO_CONTENT,
     response_class=Response,
+    response_model=None,
+    summary="Удалить коллекцию избранного",
+    description=(
+        "Полностью удаляет коллекцию избранного пользователя из заголовка X-User-Id "
+        "и все связанные позиции. "
+        "Если коллекции ещё не было, ответ успешный — повторный вызов безопасен."
+    ),
+    responses={
+        status.HTTP_204_NO_CONTENT: {
+            "description": "Коллекция удалена или изначально отсутствовала.",
+        },
+    },
 )
 async def delete_favorite(
         user_id: int = Depends(get_current_user_id),
