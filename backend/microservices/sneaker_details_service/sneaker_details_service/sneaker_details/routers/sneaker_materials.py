@@ -1,4 +1,4 @@
-from fastapi import Depends, APIRouter, status
+from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from microservices.sneaker_details_service.sneaker_details_service.sneaker_details.config import settings
@@ -38,6 +38,16 @@ router = APIRouter(
     "/{sneaker_id}/materials",
     response_model=list[SneakerMaterialResponse],
     status_code=status.HTTP_201_CREATED,
+    summary="Добавить материалы к кроссовкам",
+    description="Создаёт связи с выбранными материалами.",
+    responses={
+        status.HTTP_409_CONFLICT: {
+            "description": "Конфликт при создании связи (например, дубликат).",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
     dependencies=(Depends(check_role_permissions("details.sneaker.material.create")),),
 )
 async def add_materials_to_sneaker(
@@ -59,6 +69,14 @@ async def add_materials_to_sneaker(
 @router.delete(
     "/{sneaker_id}/materials",
     status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    summary="Удалить выбранные материалы у кроссовок",
+    description="Удаляет указанные связи с материалами.",
+    responses={
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
     dependencies=(Depends(check_role_permissions("details.sneaker.material.delete")),),
 )
 async def delete_materials_from_sneaker(
@@ -78,6 +96,14 @@ async def delete_materials_from_sneaker(
 @router.get(
     "/{sneaker_id}/materials",
     response_model=list[SneakerMaterialResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Список материалов у кроссовок",
+    description="Возвращает связи с материалами для указанной модели.",
+    responses={
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
     dependencies=(Depends(check_role_permissions("details.sneaker.material.view")),),
 )
 async def get_sneaker_materials(

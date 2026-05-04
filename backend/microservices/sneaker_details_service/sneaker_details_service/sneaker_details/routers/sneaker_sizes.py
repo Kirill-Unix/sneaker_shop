@@ -1,5 +1,5 @@
 from aiokafka import AIOKafkaProducer
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from microservices.sneaker_details_service.sneaker_details_service.sneaker_details.config import settings
@@ -53,6 +53,16 @@ router = APIRouter(
     "/{sneaker_id}/sizes",
     response_model=list[SneakerSizeResponse],
     status_code=status.HTTP_201_CREATED,
+    summary="Добавить размеры к кроссовкам",
+    description="Создаёт связи размеров с количеством и публикует событие в Kafka.",
+    responses={
+        status.HTTP_409_CONFLICT: {
+            "description": "Конфликт при создании связи размера (например, дубликат).",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
     dependencies=(Depends(check_role_permissions("details.sneaker.size.create")),),
 )
 async def add_sizes_to_sneaker(
@@ -81,6 +91,14 @@ async def add_sizes_to_sneaker(
 @router.delete(
     "/{sneaker_id}/sizes",
     status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    summary="Удалить выбранные размеры у кроссовок",
+    description="Удаляет указанные связи размеров и публикует событие в Kafka.",
+    responses={
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
     dependencies=(Depends(check_role_permissions("details.sneaker.size.delete")),),
 )
 async def delete_sizes_from_sneaker(
@@ -107,6 +125,17 @@ async def delete_sizes_from_sneaker(
 @router.patch(
     "/{sneaker_id}/sizes",
     response_model=SneakerSizeResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Обновить количество по связи размер–кроссовки",
+    description="Меняет количество для пары sneaker/size и публикует событие в Kafka.",
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "description": "Связь размера с кроссовками не найдена.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
     dependencies=(Depends(check_role_permissions("details.sneaker.size.update")),),
 )
 async def update_sneaker_size_quantity(
@@ -137,6 +166,14 @@ async def update_sneaker_size_quantity(
 @router.get(
     "/{sneaker_id}/sizes",
     response_model=list[SneakerSizeResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Список размеров у кроссовок",
+    description="Возвращает все связи размеров для указанной модели.",
+    responses={
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
     dependencies=(Depends(check_role_permissions("details.sneaker.size.view")),),
 )
 async def get_sneaker_sizes(

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from microservices.sneaker_details_service.sneaker_details_service.sneaker_details.config import settings
@@ -28,6 +28,16 @@ router = APIRouter(
     "/",
     response_model=MaterialResponse,
     status_code=status.HTTP_201_CREATED,
+    summary="Создать материал",
+    description="Создаёт запись материала.",
+    responses={
+        status.HTTP_409_CONFLICT: {
+            "description": "Запись с конфликтующими уникальными полями уже существует.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
 )
 async def create_material(
         material_create: MaterialCreate,
@@ -43,8 +53,16 @@ async def create_material(
 
 
 @router.delete(
-    "/{material_id}", 
+    "/{material_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    summary="Удалить материал",
+    description="Удаляет материал по идентификатору.",
+    responses={
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
 )
 async def delete_material(
         material_id: int,
