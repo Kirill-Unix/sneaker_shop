@@ -1,5 +1,4 @@
-from fastapi import APIRouter
-from fastapi.params import Depends, Cookie
+from fastapi import APIRouter, Cookie, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
@@ -21,12 +20,33 @@ refresh_router = APIRouter(
 )
 
 
-@refresh_router.post("/", response_model=RefreshSessionResponse)
+@refresh_router.post(
+    "/",
+    response_model=RefreshSessionResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Rotation refresh-токена и выпуск access JWT",
+    description=(
+        f"Читает действующий refresh-токен из HttpOnly-cookie `{settings.cookie.refresh_cookie_name}`, "
+        "проверяет его в БД, помечает прежнюю сессию как отозванную (blacklist) и создаёт новую запись refresh-токена. "
+        f"Новый access JWT кладётся только в cookie `{settings.cookie.jwt_cookie_name}`; "
+        f"новый refresh-токен — в cookie `{settings.cookie.refresh_cookie_name}`.\n\n"
+        "Параметр **token_aud** (повторяющийся query) попадает в claim `aud` access-токена; "
+        "набор значений должен быть подмножеством `allowed_audience` сервиса, иначе выпуск JWT завершится ошибкой."
+    ),
+    responses={
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": (
+                "Ошибка валидации FastAPI: нет обязательных query `token_aud`, "
+                "отсутствует cookie refresh-сессии или неверный формат входных данных."
+            ),
+        },
+    },
+)
 async def update_refresh_token(
         response: Response,
-        token_aud: list[str],
+        token_aud: list[str] = Query(...),
         session: AsyncSession = Depends(db_helper.session_getter),
-        refresh_token: str = Cookie(alias="refresh_session_cookie"),
+        refresh_token: str = Cookie(alias=settings.cookie.refresh_cookie_name),
 ) -> RefreshSessionResponse:
     new_refresh_token = await update_refresh_token_orchestrator(
         session=session,
