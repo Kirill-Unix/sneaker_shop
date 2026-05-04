@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from microservices.sneaker_views_history_service.sneaker_views_history_service.user_history.config import settings
@@ -27,6 +27,27 @@ router = APIRouter(
 @router.get(
     "/",
     response_model=list[SneakerViewsHistoryResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Получить сохранённую историю просмотров",
+    description=(
+        "Загружает сохранённую историю просмотров пользователя по значению "
+        "идентификатора из заголовка запроса. По каждой модели обуви возвращается "
+        "не более одной записи — последнее известное посещение. Список может быть "
+        "пустым, если просмотров пока не было."
+    ),
+    responses={
+        status.HTTP_200_OK: {
+            "description": (
+                "Список записей истории успешно сформирован; может быть пустым."
+            ),
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": (
+                "Заголовок «X-User-Id» отсутствует или содержит значение "
+                "в недопустимом формате для числового идентификатора пользователя."
+            ),
+        },
+    },
 )
 async def get_user_sneaker_view_history(
         session: Session = Depends(db_helper.session_getter),

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 import redis.asyncio as aioredis
@@ -32,7 +32,31 @@ router = APIRouter(
 @router.get(
     "/",
     response_model=list[SneakerViewsHistoryResponse],
-    # dependencies=(Depends(check_role_permissions("favorite.view")),),
+    status_code=status.HTTP_200_OK,
+    summary="Получить недавнюю историю просмотров",
+    description=(
+        "Формирует выдачу недавней истории просмотров пользователя по "
+        "идентификатору из заголовка «X-User-Id». Когда уже есть оперативные данные по "
+        "просмотрам, порядок в ответе — от более поздних просмотров к более ранним. Если "
+        "таких данных ещё нет, метод строит ответ из сохранённой истории не более чем "
+        "для тридцати моделей (по каждой — последнее посещение) и в фоне подготовит "
+        "оперативные данные для следующих запросов; в этом случае порядок строк "
+        "совпадает с порядком выборки из хранилища. Список может быть пустым."
+    ),
+    responses={
+        status.HTTP_200_OK: {
+            "description": (
+                "Список успешно сформирован; может быть пустым при отсутствии истории "
+                "просмотров."
+            ),
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": (
+                "Заголовок «X-User-Id» отсутствует или содержит значение "
+                "в недопустимом формате для числового идентификатора пользователя."
+            ),
+        },
+    },
 )
 async def get_user_sneaker_view_recent_history(
         # request: Request,
