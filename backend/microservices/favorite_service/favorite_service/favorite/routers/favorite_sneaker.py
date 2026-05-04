@@ -34,6 +34,21 @@ router = APIRouter(
     "/",
     response_model=FavoriteSneakerResponse,
     status_code=status.HTTP_201_CREATED,
+    summary="Добавить позицию в избранное",
+    description=(
+        "Создаёт связь кроссовок и размера в избранном при отсутствии такой позиции."
+    ),
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "description": "Нет избранного пользователя или кроссовок с указанным идентификатором.",
+        },
+        status.HTTP_409_CONFLICT: {
+            "description": "Такая позиция уже есть в избранном или размер недоступен для данной модели.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
 )
 async def create_sneaker_to_favorite(
         item_create: FavoriteSneakerCreate,
@@ -54,6 +69,20 @@ async def create_sneaker_to_favorite(
 @router.put(
     "/{favorite_sneaker_id}",
     response_model=FavoriteSneakerResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Сменить размер позиции в избранном",
+    description="Обновляет размер у существующей позиции избранного пользователя.",
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "description": "Позиция не найдена в избранном пользователя.",
+        },
+        status.HTTP_409_CONFLICT: {
+            "description": "Указанный размер не привязан к модели в этой позиции.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
 )
 async def update_sneaker_in_favorite(
         favorite_sneaker_id: int,
@@ -73,6 +102,16 @@ async def update_sneaker_in_favorite(
     "/{favorite_sneaker_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_class=Response,
+    summary="Удалить позицию из избранного",
+    description="Удаляет позицию, если она принадлежит избранному текущего пользователя.",
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "description": "Позиция отсутствует или не относится к избранному пользователя.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
 )
 async def delete_sneaker_from_favorite(
         favorite_sneaker_id: int,
