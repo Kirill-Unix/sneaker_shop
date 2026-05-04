@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from microservices.sneaker_views_history_service.sneaker_views_history_service.user_history.config import settings
@@ -27,6 +27,16 @@ router = APIRouter(
 @router.get(
     "/",
     response_model=list[SneakerViewsHistoryResponse],
+    status_code=status.HTTP_200_OK,
+    summary="История просмотров кроссовок пользователя",
+    description=(
+        "Возвращает актуальные записи истории из ClickHouse, по убыванию времени просмотра."
+    ),
+    responses={
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
 )
 async def get_user_sneaker_view_history(
         session: Session = Depends(db_helper.session_getter),

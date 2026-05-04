@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 import redis.asyncio as aioredis
@@ -32,6 +32,17 @@ router = APIRouter(
 @router.get(
     "/",
     response_model=list[SneakerViewsHistoryResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Недавние просмотры кроссовок пользователя",
+    description=(
+        "Отдаёт историю просмотров из Redis (sorted set) в порядке убывания времени. "
+        "Если в Redis пусто, подгружается ограниченный срез из ClickHouse и ставится фоноваязадача на восстановление кеша."
+    ),
+    responses={
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
     # dependencies=(Depends(check_role_permissions("favorite.view")),),
 )
 async def get_user_sneaker_view_recent_history(
