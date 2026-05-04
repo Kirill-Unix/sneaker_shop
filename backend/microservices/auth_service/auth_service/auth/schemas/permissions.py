@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
 class UpdatePermissions(BaseModel):
@@ -6,4 +6,5 @@ class UpdatePermissions(BaseModel):
 
 
 class RolePermissionsResponse(BaseModel):
+    role: str
     permissions: list[str]
