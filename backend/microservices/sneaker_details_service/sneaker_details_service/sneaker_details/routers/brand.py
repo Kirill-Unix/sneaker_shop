@@ -1,5 +1,5 @@
 from aiokafka import AIOKafkaProducer
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from microservices.sneaker_details_service.sneaker_details_service.sneaker_details.config import settings
@@ -40,9 +40,19 @@ router = APIRouter(
 
 
 @router.post(
-    "/", 
-    response_model=BrandResponse, 
+    "/",
+    response_model=BrandResponse,
     status_code=status.HTTP_201_CREATED,
+    summary="Создать бренд",
+    description="Создаёт запись бренда и публикует событие в Kafka.",
+    responses={
+        status.HTTP_409_CONFLICT: {
+            "description": "Запись с конфликтующими уникальными полями уже существует.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
 )
 async def create_brand(
         brand_create: BrandCreate,
@@ -66,8 +76,16 @@ async def create_brand(
 
 
 @router.delete(
-    "/{brand_id}", 
+    "/{brand_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    summary="Удалить бренд",
+    description="Удаляет бренд по идентификатору и публикует событие в Kafka.",
+    responses={
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
 )
 async def delete_brand(
         brand_id: int,
@@ -83,7 +101,21 @@ async def delete_brand(
     await publish_brand_deleted(producer=producer, brand_id=brand_id)
 
 
-@router.get("/{brand_id}", response_model=BrandResponse)
+@router.get(
+    "/{brand_id}",
+    response_model=BrandResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Получить бренд по идентификатору",
+    description="Возвращает карточку бренда.",
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "description": "Бренд не найден.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
+)
 async def get_brand(
         brand_id: int,
         session: AsyncSession = Depends(db_helper.session_getter),

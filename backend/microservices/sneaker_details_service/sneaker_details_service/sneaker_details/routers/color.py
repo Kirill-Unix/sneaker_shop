@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from microservices.sneaker_details_service.sneaker_details_service.sneaker_details.config import settings
@@ -28,6 +28,16 @@ router = APIRouter(
     "/",
     response_model=ColorResponse,
     status_code=status.HTTP_201_CREATED,
+    summary="Создать цвет",
+    description="Создаёт запись цвета.",
+    responses={
+        status.HTTP_409_CONFLICT: {
+            "description": "Запись с конфликтующими уникальными полями уже существует.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
 )
 async def create_color(
         color_create: ColorCreate,
@@ -43,8 +53,16 @@ async def create_color(
 
 
 @router.delete(
-    "/{color_id}", 
+    "/{color_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    summary="Удалить цвет",
+    description="Удаляет цвет по идентификатору.",
+    responses={
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
 )
 async def delete_color(
         color_id: int,

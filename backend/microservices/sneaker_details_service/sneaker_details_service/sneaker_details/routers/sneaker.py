@@ -1,5 +1,5 @@
 from aiokafka import AIOKafkaProducer
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from microservices.sneaker_details_service.sneaker_details_service.sneaker_details.dependencies.user_id import (
@@ -54,6 +54,13 @@ router = APIRouter(
     "/",
     response_model=SneakerResponse,
     status_code=status.HTTP_201_CREATED,
+    summary="Создать кроссовки",
+    description="Сохраняет карточку с начальными связями размеров, цветов и материалов и публикует событие в Kafka.",
+    responses={
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
     dependencies=(Depends(check_role_permissions("details.sneaker.create")),),
 )
 async def create_sneaker(
@@ -90,6 +97,14 @@ async def create_sneaker(
 @router.delete(
     "/{sneaker_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    summary="Удалить кроссовки",
+    description="Удаляет карточку и связанные ассоциации, публикует событие в Kafka.",
+    responses={
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
     dependencies=(Depends(check_role_permissions("details.sneaker.delete")),),
 )
 async def delete_sneaker(
@@ -108,6 +123,20 @@ async def delete_sneaker(
 @router.patch(
     "/{sneaker_id}",
     response_model=SneakerResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Частично обновить кроссовки",
+    description="Обновляет переданные поля карточки и публикует событие в Kafka.",
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "description": "Кроссовки не найдены или неактивны.",
+        },
+        status.HTTP_409_CONFLICT: {
+            "description": "Конфликт уникальности при обновлении.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
     dependencies=(Depends(check_role_permissions("details.sneaker.update")),),
 )
 async def update_sneaker(
@@ -132,7 +161,21 @@ async def update_sneaker(
     return sneaker
 
 
-@router.get("/{sneaker_id}", response_model=SneakerResponse)
+@router.get(
+    "/{sneaker_id}",
+    response_model=SneakerResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Получить кроссовки по идентификатору",
+    description="Возвращает активную карточку с брендом, страной и коллекциями связей; при переданном заголовке учёта просмотра публикует событие в Kafka.",
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "description": "Кроссовки не найдены или неактивны.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
+)
 async def get_sneaker(
         sneaker_id: int,
         session: AsyncSession = Depends(db_helper.session_getter),

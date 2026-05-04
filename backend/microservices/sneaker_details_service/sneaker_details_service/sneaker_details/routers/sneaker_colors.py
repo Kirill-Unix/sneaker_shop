@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from microservices.sneaker_details_service.sneaker_details_service.sneaker_details.config import settings
@@ -39,6 +39,16 @@ router = APIRouter(
     "/{sneaker_id}/colors",
     response_model=list[SneakerColorResponse],
     status_code=status.HTTP_201_CREATED,
+    summary="Добавить цвета к кроссовкам",
+    description="Создаёт связи с выбранными цветами.",
+    responses={
+        status.HTTP_409_CONFLICT: {
+            "description": "Конфликт при создании связи (например, дубликат).",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
     dependencies=(Depends(check_role_permissions("details.sneaker.color.create")),),
 )
 async def add_colors_to_sneaker(
@@ -60,6 +70,14 @@ async def add_colors_to_sneaker(
 @router.delete(
     "/{sneaker_id}/colors",
     status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    summary="Удалить выбранные цвета у кроссовок",
+    description="Удаляет указанные связи с цветами.",
+    responses={
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
     dependencies=(Depends(check_role_permissions("details.sneaker.color.delete")),),
 )
 async def delete_colors_from_sneaker(
@@ -79,6 +97,14 @@ async def delete_colors_from_sneaker(
 @router.get(
     "/{sneaker_id}/colors",
     response_model=list[SneakerColorResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Список цветов у кроссовок",
+    description="Возвращает связи с цветами для указанной модели.",
+    responses={
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "description": "Ошибка валидации входных данных.",
+        },
+    },
     dependencies=(Depends(check_role_permissions("details.sneaker.color.view")),),
 )
 async def get_sneaker_colors(
